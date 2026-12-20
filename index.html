@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="捷運美食">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>雙北捷運美食地圖</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16181b);--map:light-dark(#f1efea,#0f1113);--ink:light-dark(#15171a,#f2f1ee);
+--soft:light-dark(#5d6168,#a5a9b0);--line:light-dark(#e2dfd8,#2a2e33);--card:light-dark(#ffffff,#1d2024);
+--acc:#ff4a1c;--accInk:light-dark(#d63a10,#ff6a40);--ok:light-dark(#0a7a4b,#3fcf8e);--badge:light-dark(#15171a,#f2f1ee);--badgeInk:light-dark(#fff,#15171a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);height:100%}
+aside{border-right:1px solid var(--line);background:var(--bg);overflow-y:auto}
+.head{padding:20px 20px 8px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+h1{font-size:clamp(28px,3.2vw,38px);line-height:1.05;margin:0;font-weight:900}
+.sub{color:var(--soft);font-size:14px;margin:8px 0 0}
+.rand{flex:none;font:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;background:var(--acc);color:#fff;padding:0 16px;min-height:46px;cursor:pointer;box-shadow:0 3px 0 #b8300f}
+.rand:active{transform:translateY(2px);box-shadow:0 1px 0 #b8300f}
+.search{position:relative;margin-top:14px}
+.search input{width:100%;font:inherit;font-size:16px;padding:11px 44px 11px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink);min-height:48px}
+.search input:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.search button{position:absolute;right:4px;top:4px;width:40px;height:40px;border:0;background:none;color:var(--soft);font-size:22px;cursor:pointer;border-radius:8px}
+.lab{font-size:13px;color:var(--soft);margin:12px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;min-height:38px;border-radius:99px;cursor:pointer}
+.chip small{color:var(--soft);font-size:12.5px;margin-left:3px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed=true] small{color:inherit;opacity:.75}
+button:focus-visible,a:focus-visible,.map:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sts:empty{display:none}
+.stbtn{font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--soft);background:none;color:var(--ink);padding:0 12px;min-height:38px;border-radius:8px;cursor:pointer}
+.dots{display:inline-flex;gap:2px}.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.sel{display:flex;align-items:center;gap:10px;margin:6px 20px;padding:10px 12px;border-radius:10px;background:var(--ink);color:var(--bg)}
+.sel[hidden],.pick[hidden]{display:none}
+.sel b{font-size:18px}.sel span{font-size:14px;opacity:.8;flex:1}
+.sel button{border:0;background:none;color:inherit;font:inherit;font-size:14px;min-height:36px;padding:0 6px;cursor:pointer;text-decoration:underline}
+.pick{margin:8px 20px;border:3px solid var(--acc);border-radius:14px;padding:4px 14px 12px;background:var(--card)}
+.pick .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px}
+.pick .ph b{color:var(--accInk);font-size:15px}
+.pick .shop{border-bottom:0;padding-bottom:4px}
+.pbtns{display:flex;gap:8px;flex-wrap:wrap}
+.pbtns button{font:inherit;font-size:14px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.pbtns .again{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+.list{padding:0 20px 28px}
+.grp{margin-top:14px}
+.gh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:15px;padding:6px 0;cursor:pointer;text-align:left;border-bottom:2px solid var(--ink)}
+.gh em{font-style:normal;color:var(--soft);font-weight:400;font-size:13px;margin-left:auto}
+.shop{padding:10px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.shop.me h3{color:var(--soft)}
+.shop h3{font-size:16px;margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.shop .body{grid-column:1/-1}
+.tag{font-size:12.5px;font-weight:500;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
+.tag.v{border-color:var(--ink);color:var(--ink)}
+.tag.h{border-color:var(--accInk);color:var(--accInk)}
+.tag.g{border-color:#b7791f;color:light-dark(#8a5a00,#f2c14e)}
+.tag.r{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.links small{font-size:13px;color:var(--soft)}
+.meta{margin:2px 0 0;font-size:13.5px;color:var(--soft)}
+.post{margin:6px 0 0;font-size:14.5px;padding:6px 10px;border-left:3px solid var(--acc);background:light-dark(#fff4f0,#2a1c17);border-radius:0 8px 8px 0}
+.post a{color:inherit;text-decoration:none}.post a:hover{text-decoration:underline}
+.post small{display:block;color:var(--soft);font-size:12.5px}
+.links{margin-top:4px;display:flex;gap:14px;flex-wrap:wrap}
+.links a{font-size:13.5px;color:var(--ink);text-underline-offset:3px}
+.been{align-self:start;font:inherit;font-size:13.5px;min-height:36px;padding:0 10px;border-radius:99px;border:1.5px solid var(--line);background:none;color:var(--soft);cursor:pointer;white-space:nowrap}
+.been[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+.empty{color:var(--soft);padding:24px 0;font-size:15px}
+.note{font-size:13px;color:var(--soft);margin:16px 0 0;line-height:1.5}
+.map{position:relative;background:var(--map);overflow:hidden;touch-action:none;cursor:grab}
+.map:active{cursor:grabbing}
+.map svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.map:focus-visible{outline-offset:-3px}
+.zoom{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 20px/1 inherit;cursor:pointer;box-shadow:0 2px 6px rgb(0 0 0/.12)}
+.hint{position:absolute;left:14px;bottom:14px;font-size:13px;color:var(--soft);background:var(--card);padding:6px 10px;border-radius:8px;border:1px solid var(--line);max-width:calc(100% - 90px)}
+.lbl{font-size:12px;font-weight:500;fill:var(--ink);paint-order:stroke;stroke:var(--map);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.lbl.x{font-weight:700;font-size:13px}
+.ltag{font-size:12px;font-weight:700;fill:#fff;pointer-events:none}
+.st{cursor:pointer}
+.bdg text{font-size:12px;font-weight:700;fill:var(--badgeInk);pointer-events:none}
+.bdg circle.b{fill:var(--badge)}
+.dim .stm{opacity:.45}
+.app{padding-top:env(safe-area-inset-top,0px)}
+.head{padding-left:max(20px,env(safe-area-inset-left,0px))}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tools button,.tools label{font:inherit;font-size:13.5px;min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center}
+.tools input{position:absolute;width:1px;height:1px;opacity:0}
+.tools label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.inst{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px}
+.inst[hidden]{display:none}.inst span{flex:1}
+.inst button{font:inherit;font-size:14px;font-weight:700;min-height:38px;padding:0 12px;border:0;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer}
+.inst .x{background:none;color:inherit;font-weight:400;text-decoration:underline}
+.map{padding-bottom:env(safe-area-inset-bottom,0px)}
+.zoom{bottom:calc(14px + env(safe-area-inset-bottom,0px))}.hint{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+@media(max-width:820px){
+ .list{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+ .app{display:flex;flex-direction:column;height:auto}
+ html,body{height:auto}
+ aside{order:2;border-right:0;overflow:visible}
+ .map{order:1;height:56vh;min-height:340px}
+ .head{padding:16px 16px 8px}.list{padding:0 16px 24px}.sel,.pick{margin-inline:16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside id="side">
+ <div class="head">
+  <div class="top"><h1>雙北捷運美食地圖</h1><button class="rand" id="rand" type="button">隨機推薦</button></div>
+  <p class="sub" id="sum">載入店家中…</p>
+  <div class="inst" id="inst" hidden><span id="instTxt">把地圖裝到手機主畫面，離線也能看</span><button type="button" id="instGo">安裝</button><button type="button" class="x" id="instX">之後再說</button></div>
+  <div class="search">
+   <input id="q" type="text" enterkeyhint="search" placeholder="搜尋車站、行政區、店名或食物" aria-label="搜尋車站、行政區、店名或食物" autocomplete="off">
+   <button id="qx" type="button" aria-label="清除搜尋" hidden>×</button>
+  </div>
+  <div class="sts" id="sts"></div>
+  <p class="lab">清單</p>
+  <div class="chips" id="srcs" role="group" aria-label="清單"></div>
+  <p class="lab">我的紀錄</p>
+  <div class="chips" id="mines" role="group" aria-label="我的紀錄"></div>
+  <p class="lab">種類</p>
+  <div class="chips" id="cats" role="group" aria-label="食物種類"></div>
+  <p class="lab">每人平均價位<small style="font-weight:400;color:var(--soft)">（估計）</small></p>
+  <div class="chips" id="prices" role="group" aria-label="每人平均價位"></div>
+ </div>
+ <div class="pick" id="pick" hidden aria-live="polite"></div>
+ <div class="sel" id="sel" hidden><b id="selName"></b><span id="selInfo"></span><button id="selX" type="button">看全部</button></div>
+ <div class="list" id="list"><p class="empty">載入店家中…</p></div>
+</aside>
+<div class="map" id="map" tabindex="0" aria-label="捷運路線圖，可拖曳與縮放">
+ <svg id="svg" xmlns="http://www.w3.org/2000/svg"><g id="vp"><g id="lines"></g><g id="ltags"></g><g id="stations"></g><g id="badges"></g><g id="labels"></g></g></svg>
+ <div class="zoom"><button id="zin" type="button" aria-label="放大">+</button><button id="zout" type="button" aria-label="縮小">−</button><button id="zfit" type="button" aria-label="重設視角" style="font-size:15px">⌂</button></div>
+ <div class="hint">拖曳移動・滾輪或雙指縮放・點車站看店家</div>
+</div>
+</div>
+
+<script>
+{
+const U=40;
+const ST=`淡水,-10.5,-19.5,r;紅樹林,-9.5,-18.5,r;竹圍,-8.5,-17.5,r;關渡,-7.5,-16.5,b;忠義,-6,-16.5,b;復興崗,-4.5,-16.5,b;北投,-3,-16.5,r;新北投,-3,-18,r;奇岩,-2,-15.5,r;唭哩岸,-1,-14.5,r;石牌,0,-13.5,r;明德,0,-12,r;芝山,0,-10.5,r;士林,0,-9,r;劍潭,0,-7.5,r;圓山,0,-6,r;民權西路,0,-4.5,tl;雙連,0,-3,r;中山,0,-1.5,tr;台北車站,0,0,tl;台大醫院,0,1.5,r;中正紀念堂,0,3,bl;東門,3,3,br;大安森林公園,4.25,3,t;大安,5.5,3,br;信義安和,7.75,3,b;台北101/世貿,10,3,b;象山,12,3,b;松山,12,-1.5,t;南京三民,10,-1.5,t;台北小巨蛋,8,-1.5,t;南京復興,5.5,-1.5,br;松江南京,3,-1.5,tr;北門,-1.5,-1.5,t;西門,-3,0,tl;小南門,-1.5,1.5,b;古亭,1.5,4.5,r;台電大樓,1.5,6,r;公館,1.5,7.5,r;萬隆,1.5,9,r;景美,1.5,10.5,r;大坪林,1.5,12,r;七張,1.5,13.5,r;新店區公所,1.5,15,r;新店,1.5,16.5,r;小碧潭,0,15,l;南勢角,-4.5,10.5,l;景安,-3,9,r;永安市場,-1.5,7.5,r;頂溪,0,6,l;行天宮,3,-3,r;中山國小,1.5,-4.5,t;大橋頭,-1.5,-4.5,b;台北橋,-3,-4.5,b;菜寮,-4.5,-4.5,b;三重,-6,-4.5,b;先嗇宮,-7.5,-4.5,b;頭前庄,-9,-4.5,tr;新莊,-10.5,-4.5,b;輔大,-12,-4.5,b;丹鳳,-13.5,-4.5,b;迴龍,-15,-4.5,b;三重國小,-3,-6,r;三和國中,-4,-7,r;徐匯中學,-5,-8,r;三民高中,-6,-9,r;蘆洲,-7,-10,r;頂埔,-18,10.5,r;永寧,-16.5,9,r;土城,-15,7.5,r;海山,-13.5,6,r;亞東醫院,-12,4.5,r;府中,-10.5,3,l;板橋,-9,1.5,r;新埔,-7.5,0,b;江子翠,-6,0,b;龍山寺,-4.5,0,b;善導寺,1.5,0,b;忠孝新生,3,0,br;忠孝復興,5.5,0,br;忠孝敦化,8,0,b;國父紀念館,10,0,b;市政府,12,0,b;永春,13.5,0,b;後山埤,15,0,b;昆陽,16.5,0,b;南港,18,0,b;南港展覽館,19.5,-1.5,r;動物園,13,15,r;木柵,11.5,13.5,r;萬芳社區,10,12,r;萬芳醫院,8.5,10.5,r;辛亥,8.5,9,r;麟光,8.5,7.5,r;六張犁,7,6,r;科技大樓,5.5,4.5,r;中山國中,5.5,-3,r;松山機場,5.5,-4.5,r;大直,5.5,-6,l;劍南路,7,-7.5,t;西湖,8.5,-7.5,t;港墘,10,-7.5,t;文德,11.5,-7.5,t;內湖,13,-7.5,t;大湖公園,15,-7.5,t;葫洲,16.5,-6,r;東湖,18,-4.5,r;南港軟體園區,19.5,-3,r;十四張,0,12,b;秀朗橋,-1.5,12,b;景平,-3,10.5,r;中和,-4.5,7.5,r;橋和,-6,6,r;中原,-7.5,4.5,r;板新,-9,3,r;新埔民生,-9,0,l;幸福,-10.5,-6,r;新北產業園區,-12,-7.5,r`
+ .split(';').map(s=>{const[n,x,y,p]=s.split(',');return{n,x:+x*U,y:+y*U,p,lines:[]}});
+const S=Object.fromEntries(ST.map(s=>[s.n,s]));
+const LINES=[
+ {id:'BR',name:'文湖線',c:'#c48c31',seq:['動物園,木柵,萬芳社區,萬芳醫院,辛亥,麟光,六張犁,科技大樓,大安,忠孝復興,南京復興,中山國中,松山機場,大直,劍南路,西湖,港墘,文德,內湖,大湖公園,葫洲,東湖,南港軟體園區,南港展覽館'],tag:['動物園',0,26]},
+ {id:'R',name:'淡水信義線',c:'#e3002c',seq:['淡水,紅樹林,竹圍,關渡,忠義,復興崗,北投,奇岩,唭哩岸,石牌,明德,芝山,士林,劍潭,圓山,民權西路,雙連,中山,台北車站,台大醫院,中正紀念堂,東門,大安森林公園,大安,信義安和,台北101/世貿,象山','北投,新北投'],tag:['淡水',0,-26]},
+ {id:'G',name:'松山新店線',c:'#008659',seq:['松山,南京三民,台北小巨蛋,南京復興,松江南京,中山,北門,西門,小南門,中正紀念堂,古亭,台電大樓,公館,萬隆,景美,大坪林,七張,新店區公所,新店','七張,小碧潭'],tag:['新店',0,28]},
+ {id:'O',name:'中和新蘆線',c:'#f5a800',seq:['南勢角,景安,永安市場,頂溪,古亭,東門,忠孝新生,松江南京,行天宮,中山國小,民權西路,大橋頭,台北橋,菜寮,三重,先嗇宮,頭前庄,新莊,輔大,丹鳳,迴龍','大橋頭,三重國小,三和國中,徐匯中學,三民高中,蘆洲'],tag:['迴龍',-12,-26]},
+ {id:'BL',name:'板南線',c:'#0070bd',seq:['頂埔,永寧,土城,海山,亞東醫院,府中,板橋,新埔,江子翠,龍山寺,西門,台北車站,善導寺,忠孝新生,忠孝復興,忠孝敦化,國父紀念館,市政府,永春,後山埤,昆陽,南港,南港展覽館'],tag:['頂埔',0,28]},
+ {id:'Y',name:'環狀線',c:'#e8c000',seq:['大坪林,十四張,秀朗橋,景平,景安,中和,橋和,中原,板新,板橋,新埔民生,頭前庄,幸福,新北產業園區'],tag:['新北產業園區',0,-26]}
+];
+LINES.forEach(l=>{l.seq=l.seq.map(s=>s.split(','));l.seq.flat().forEach(n=>{const s=S[n];if(!s)console.warn('missing',n);else if(!s.lines.includes(l))s.lines.push(l)})});
+const CUR=`阜杭豆漿|善導寺|早餐|米其林必比登|中正區|華山市場二樓，厚餅夾蛋與鹹豆漿，清晨就開始排隊
+雙月食品社|善導寺|小吃|米其林必比登|中正區|青島東路老屋，招牌蛤蜊雞湯與各式燉品
+劉山東牛肉麵|台北車站|麵食|米其林必比登|中正區|開封街巷內老店，紅燒與清燉都有支持者
+老山東牛肉家常麵|西門|麵食|米其林必比登|萬華區|萬年大樓地下美食街，手工寬麵
+阿宗麵線|西門|小吃|觀光名店|萬華區|站著吃的大腸麵線，西門町地標
+鴨肉扁|西門|小吃|老字號|萬華區|店名叫鴨肉卻只賣鵝肉，鵝肉切盤配米粉
+成都楊桃冰|西門|甜點飲品|老字號|萬華區|酸甜楊桃冰，西門町老牌冰店
+老天祿滷味|西門|小吃|老字號|萬華區|鴨舌與滷味，伴手禮常客
+小王煮瓜|龍山寺|小吃|米其林必比登|萬華區|華西街夜市內，瓜仔肉飯與清燉湯
+源芳刈包|龍山寺|小吃|米其林必比登|萬華區|三水街市場旁，刈包配四神湯
+華西街夜市|龍山寺|夜市|觀光名店|萬華區|老台北夜市，古早味攤位集中
+南機場夜市|小南門|夜市|社群熱門|中正區|在地人愛的平價夜市，炒飯、水煎包、甜湯
+金峰滷肉飯|中正紀念堂|小吃|米其林必比登|中正區|羅斯福路口，滷肉飯加魯蛋與苦瓜排骨湯
+杭州小籠湯包|中正紀念堂|麵食|米其林必比登|大安區|杭州南路，平價小籠湯包與蒸餃
+鼎泰豐 信義店|東門|餐廳|國際知名|大安區|小籠包的起點，觀光客必訪
+永康牛肉麵|東門|麵食|老字號|大安區|金山南路巷內，紅燒牛肉麵與粉蒸排骨
+天津蔥抓餅|東門|小吃|社群熱門|大安區|永康街口，加蛋加起司的排隊蔥抓餅
+思慕昔|東門|甜點飲品|網路熱門|大安區|永康街芒果雪花冰
+高記|東門|餐廳|老字號|大安區|上海點心，鐵鍋生煎包
+好公道金雞園|東門|麵食|部落客推薦|大安區|永康街平價小籠包與點心
+劉芋仔|雙連|小吃|米其林必比登|大同區|寧夏夜市，蛋黃芋餅與香酥芋丸
+方家雞肉飯|雙連|小吃|米其林必比登|大同區|寧夏夜市旁，雞肉飯配排骨酥湯
+寧夏夜市|雙連|夜市|部落客推薦|大同區|以台灣小吃為主的美食夜市
+雙連圓仔湯|雙連|甜點飲品|老字號|大同區|燒麻糬與紅豆圓仔湯
+賣麵炎仔|大橋頭|小吃|米其林必比登|大同區|大稻埕，切仔麵配紅燒肉、粉肝
+延三夜市|大橋頭|夜市|在地人推薦|大同區|延平北路三段，在地小吃夜市
+士林夜市|劍潭|夜市|觀光名店|士林區|台北最大夜市，地下美食區最熱鬧
+阿城鵝肉|中山國小|小吃|老字號|中山區|吉林路，煙燻鵝肉與鵝油拌麵
+欣葉台菜 創始店|中山國小|餐廳|老字號|中山區|雙城街，菜脯蛋、地瓜粥經典台菜
+雙城街夜市|中山國小|夜市|在地人推薦|中山區|晴光市場旁，小而精的在地夜市
+梁記嘉義雞肉飯|松江南京|小吃|部落客推薦|中山區|松江路，雞肉飯與滷味拼盤
+Fika Fika Cafe|松江南京|甜點飲品|部落客推薦|中山區|伊通街，北歐風烘焙咖啡
+饒河街夜市|松山|夜市|觀光名店|松山區|慈祐宮旁，藥燉排骨與各式小吃
+福州世祖胡椒餅|松山|小吃|米其林必比登|松山區|饒河夜市入口，炭烤現做胡椒餅
+林東芳牛肉麵|忠孝新生|麵食|部落客推薦|中山區|八德路，清燉湯頭加特製辣油
+富霸王豬腳|南京復興|餐廳|老字號|中山區|南京東路巷內，滷豬腳與滷肉飯
+遼寧街夜市|南京復興|夜市|在地人推薦|中山區|熱炒與海產為主，晚餐續攤好去處
+無老鍋|忠孝敦化|餐廳|社群熱門|大安區|冰淇淋豆腐聞名的麻辣鍋
+鼎王麻辣鍋|國父紀念館|餐廳|社群熱門|大安區|麻辣鍋與東北酸菜白肉鍋
+一蘭拉麵 台灣本店|市政府|麵食|社群熱門|信義區|日本豚骨拉麵，個人座位
+鼎泰豐 101店|台北101/世貿|餐廳|國際知名|信義區|101 地下樓層，外國旅客必排
+Simple Kaffa 興波咖啡|台北101/世貿|甜點飲品|社群熱門|信義區|世界咖啡大師冠軍團隊，101 高樓景觀
+臨江街夜市（通化夜市）|信義安和|夜市|在地人推薦|大安區|東區上班族的晚餐夜市
+師大夜市|台電大樓|夜市|部落客推薦|大安區|學生族群聚集，滷味、小吃、服飾
+許記生煎包|台電大樓|小吃|社群熱門|大安區|師大夜市排隊生煎包
+藍家割包|公館|小吃|米其林必比登|中正區|肥瘦綜合割包，花生粉要多
+陳三鼎黑糖青蛙鮮奶|公館|甜點飲品|老字號|中正區|黑糖粉圓鮮奶排隊老店
+台一牛奶大王|公館|甜點飲品|老字號|大安區|湯圓與牛奶冰，台大學生的回憶
+公館夜市|公館|夜市|在地人推薦|中正區|台大旁的學生夜市
+景美夜市|景美|夜市|在地人推薦|文山區|景美街，平價小吃集中
+樂華夜市|頂溪|夜市|在地人推薦|永和區|永和最熱鬧的夜市
+世界豆漿大王|頂溪|早餐|老字號|永和區|永和豆漿老店，燒餅油條配豆漿
+華新街緬甸街|南勢角|異國|社群熱門|中和區|緬甸、雲南料理聚落，魚湯麵與奶茶
+湳雅夜市|府中|夜市|在地人推薦|板橋區|板橋代表夜市
+黃石市場|府中|小吃|在地人推薦|板橋區|板橋老市場，周邊小吃林立
+三和夜市|台北橋|夜市|在地人推薦|三重區|三重在地夜市
+新莊廟街|新莊|小吃|在地人推薦|新莊區|新莊老街廟口小吃
+蘆洲大廟口切仔麵|蘆洲|小吃|老字號|蘆洲區|湧蓮寺旁，切仔麵配黑白切
+內湖737巷美食街|港墘|夜市|在地人推薦|內湖區|內湖路一段737巷，平日晚餐好去處
+金蓬萊遵古台菜|芝山|餐廳|老字號|士林區|天母老牌台菜，排骨酥與佛跳牆
+矮仔財滷肉飯|北投|小吃|部落客推薦|北投區|北投市場內，肥瘦兼具的滷肉飯
+滿來溫泉拉麵|新北投|麵食|網路熱門|北投區|溫泉區旁的日式拉麵
+老牌阿給|淡水|小吃|老字號|淡水區|真理街口，淡水阿給
+可口魚丸|淡水|小吃|老字號|淡水區|淡水老街魚丸湯`;
+
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const svg=$('svg'),vp=$('vp'),map=$('map');
+const norm=s=>s.replace(/臺/g,'台').replace(/魯肉/g,'滷肉').replace(/[\s　·・\-－()（）]/g,'').toLowerCase();
+
+/* ---------- state ---------- */
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const hot=null;
+const state={q:'',cat:'全部',src:'全部',mine:'全部',price:'全部',sel:null,pick:null,...store.get('mrtfood-f',{}),...(hot?.data||{})};
+state.sel=hot?.data?.sel??null;state.q=hot?.data?.q??'';state.pick=hot?.data?.pick??null;
+hot?.snapshot?.(()=>({q:state.q,cat:state.cat,src:state.src,mine:state.mine,sel:state.sel,pick:state.pick}));
+let mine=new Set(store.get('mrtfood-visited',[]));
+let SHOPS=[],BYK={};
+
+/* ---------- draw map ---------- */
+const LP={r:[17,4,'start'],l:[-17,4,'end'],t:[0,-16,'middle'],b:[0,26,'middle'],tr:[13,-12,'start'],tl:[-13,-12,'end'],br:[13,23,'start'],bl:[-13,23,'end']};
+$('lines').innerHTML=LINES.map(l=>l.seq.map(seq=>`<polyline points="${seq.map(n=>S[n].x+','+S[n].y).join(' ')}" fill="none" stroke="${l.c}" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>`).join('')).join('');
+$('ltags').innerHTML=LINES.map(l=>{const[n,dx,dy]=l.tag,s=S[n],w=l.name.length*13+16,x=s.x+dx-w/2,y=s.y+dy-11;
+ return `<rect x="${x}" y="${y}" width="${w}" height="22" rx="11" fill="${l.c}"/><text class="ltag" x="${s.x+dx}" y="${s.y+dy+4.5}" text-anchor="middle">${l.name}</text>`}).join('');
+$('stations').innerHTML=ST.map(s=>{const x=s.lines.length>1;
+ return `<g class="st" data-st="${esc(s.n)}"><circle cx="${s.x}" cy="${s.y}" r="16" fill="transparent"/><circle class="stm" cx="${s.x}" cy="${s.y}" r="${x?7.5:5}" fill="var(--bg)" stroke="${x?'var(--ink)':s.lines[0].c}" stroke-width="${x?3.5:3}"/></g>`}).join('');
+$('labels').innerHTML=ST.map(s=>{const[dx,dy,a]=LP[s.p]||LP.r;return `<text class="lbl${s.lines.length>1?' x':''}" x="${s.x+dx}" y="${s.y+dy}" text-anchor="${a}">${esc(s.n)}</text>`}).join('');
+
+/* ---------- data ---------- */
+const CATMAP={小吃:'台式小吃・飯',早餐:'早午餐・漢堡・麵包',異國:'異國料理',夜市:'夜市'};
+function curated(lala){
+ const names=lala.map(s=>norm(s.n));
+ return CUR.split('\n').map((l,i)=>{const[n,st,c,tag,d,note]=l.split('|');
+  let cat=CATMAP[c];
+  if(c==='麵食')cat=/牛肉/.test(n)?'牛肉麵・牛肉湯':/拉麵/.test(n)?'拉麵':'麵食・水餃';
+  if(c==='甜點飲品')cat=/咖啡|cafe|kaffa/i.test(n)?'飲料・咖啡・酒':'甜點・冰品';
+  if(c==='餐廳')cat=/鍋/.test(n)?'燒烤・鍋物':'其他美食';
+  return{k:'c'+i,n,st,cat,d,tag,note,city:/區$/.test(d)&&['永和區','中和區','板橋區','三重區','新莊區','蘆洲區','淡水區'].includes(d)?'新北':'台北',cur:1,p:/鼎泰豐|高記|欣葉|金蓬萊|無老鍋|鼎王/.test(n)?3:/一蘭|滿來|永康牛肉麵|林東芳|劉山東|老山東|Fika|Kaffa|緬甸/i.test(n)?2:1}})
+ .filter(s=>{const core=norm(s.n.split(/\s/)[0]).replace(/(牛肉麵|拉麵|台灣本店)$/,'');return !names.some(x=>x.includes(core))&&S[s.st]});
+}
+const isMe=s=>mine.has(s.k);
+const PL={1:'200 元以下',2:'200–400 元',3:'400–1000 元',4:'1000 元以上'};
+const priceOK=s=>state.price==='全部'||String(s.p)===state.price;
+const srcOK=s=>state.src==='全部'||(state.src==='去過'&&s.v)||(state.src==='想去'&&s.h)||(state.src==='精選'&&s.cur)||(state.src==='高評分'&&s.g>=4)||(state.src==='多人推薦'&&s.rec);
+const mineOK=s=>state.mine==='全部'||(state.mine==='我去過')===isMe(s);
+const lineNames=s=>S[s.st].lines.map(l=>l.name).join(' ');
+function filtered(skip){
+ const q=state.q.trim().toLowerCase();
+ return SHOPS.filter(s=>(skip==='cat'||state.cat==='全部'||s.cat===state.cat)&&(skip==='src'||srcOK(s))&&(skip==='mine'||mineOK(s))&&(skip==='price'||priceOK(s))
+  &&(!q||[s.n,s.st,s.st+'站',s.cat,s.d,s.addr,s.note,s.wnote,s.tag,s.city,lineNames(s),s.post?.t,s.rec?'多人推薦':'',s.g?'高評分':''].join(' ').toLowerCase().includes(q)));
+}
+function matchStations(){
+ const q=state.q.trim().replace(/站$/,'');if(!q)return[];
+ return ST.filter(s=>s.n.includes(q)||s.lines.some(l=>l.name===q||l.name.replace('線','')===q)).slice(0,8);
+}
+const dots=s=>`<span class="dots">${s.lines.map(l=>`<i style="background:${l.c}" title="${l.name}"></i>`).join('')}</span>`;
+const far=m=>m==null?'':m<1000?`距 ${m} 公尺`:`距 ${(m/1000).toFixed(1)} 公里`;
+const gmap=s=>/^\d+$/.test(s.k)?`https://www.google.com/maps?cid=${s.k}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.n+' '+s.d)}`;
+
+function shopHTML(s){
+ const tags=[s.v?'<span class="tag v">拉拉熊去過</span>':'',s.h?'<span class="tag h">♥ 拉拉熊想去</span>':'',s.rec?'<span class="tag r">3 位以上作者推薦</span>':s.rn?`<span class="tag">${esc(s.rn)} 位作者推薦</span>`:'',s.g?`<span class="tag g">Google ★${esc(s.g)}</span>`:'',s.cur?`<span class="tag">${esc(s.tag)}</span>`:'',`<span class="tag">${esc(s.cat)}</span>`,s.p?`<span class="tag" title="每人平均價位，依店型估計">約 ${PL[s.p]}</span>`:''].join('');
+ const post=s.post&&/^https:\/\//.test(s.post.u)?`<p class="post"><a href="${esc(s.post.u)}" target="_blank" rel="noopener">「${esc(s.post.t)}」<small>拉拉熊在 Threads・${esc(s.post.d)}${s.pc>1?`・共 ${s.pc} 則`:''} ↗</small></a></p>`:'';
+ return `<article class="shop${isMe(s)?' me':''}" data-k="${esc(s.k)}"><h3>${esc(s.n)}</h3><button class="been" type="button" data-been="${esc(s.k)}" aria-pressed="${isMe(s)}">${isMe(s)?'✓ 我去過':'去過了？'}</button>
+ <div class="body">${tags?`<div class="chips" style="gap:4px;margin-top:2px">${tags}</div>`:''}
+ <p class="meta">${esc(s.st)}站${s.m!=null?'・'+far(s.m):''}${s.d?'・'+esc(s.d):''}${s.note?'・'+esc(s.note):''}${s.wnote?'・'+esc(s.wnote):''}</p>${post}
+ <div class="links"><a href="${gmap(s)}" target="_blank" rel="noopener">Google 地圖 ↗</a>${(s.src||[]).filter(u=>/^https:\/\//.test(u)).length?`<small>${s.rec||(s.rn&&!s.g)?'推薦文':'評分來源'}：${s.src.filter(u=>/^https:\/\//.test(u)).slice(0,4).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener">${i+1}</a>`).join(' ')}</small>`:''}</div></div></article>`;
+}
+function chips(el,list,key){
+ $(el).innerHTML=list.map(([v,n])=>`<button class="chip" type="button" data-${key}="${esc(v)}" aria-pressed="${state[key]===v}">${esc(v==='去過'?'拉拉熊去過':v==='想去'?'♥ 拉拉熊想去':v==='精選'?'編輯精選':v==='多人推薦'?'3+ 人推薦':v==='高評分'?'Google 4.0+':key==='price'&&PL[v]?PL[v]:v)}<small>${n}</small></button>`).join('');
+}
+
+function render(){
+ if(!SHOPS.length)return;
+ const all=filtered();
+ const counts={};all.forEach(s=>counts[s.st]=(counts[s.st]||0)+1);
+ $('badges').innerHTML=Object.entries(counts).map(([n,c])=>{const s=S[n],r=9+Math.min(c,12)*.7,on=state.sel===n;
+  return `<g class="bdg st" data-st="${esc(n)}">${on?`<circle cx="${s.x}" cy="${s.y}" r="${r+6}" style="fill:none;stroke:var(--acc);stroke-width:4"/>`:''}<circle class="b" cx="${s.x}" cy="${s.y}" r="${r}"/><text x="${s.x}" y="${s.y+4.3}" text-anchor="middle">${c}</text></g>`}).join('')
+  +(state.sel&&!counts[state.sel]?`<circle cx="${S[state.sel].x}" cy="${S[state.sel].y}" r="14" style="fill:none;stroke:var(--acc);stroke-width:4;pointer-events:none"/>`:'');
+ vp.classList.toggle('dim',all.length<SHOPS.length);
+ const cnt=(arr,f)=>arr.filter(f).length;
+ const fs=filtered('src'),fm=filtered('mine'),fc=filtered('cat'),fp=filtered('price');
+ chips('srcs',[['全部',fs.length],['去過',cnt(fs,s=>s.v)],['想去',cnt(fs,s=>s.h)],['精選',cnt(fs,s=>s.cur)],['高評分',cnt(fs,s=>s.g>=4)],['多人推薦',cnt(fs,s=>s.rec)]],'src');
+ chips('mines',[['全部',fm.length],['我去過',cnt(fm,isMe)],['還沒去',cnt(fm,s=>!isMe(s))]],'mine');
+ const cats=[...new Set(SHOPS.map(s=>s.cat))].sort((a,b)=>cnt(SHOPS,s=>s.cat===b)-cnt(SHOPS,s=>s.cat===a));
+ chips('cats',[['全部',fc.length],...cats.map(c=>[c,cnt(fc,s=>s.cat===c)])],'cat');
+ chips('prices',[['全部',fp.length],...['1','2','3','4'].map(v=>[v,cnt(fp,s=>String(s.p)===v)])],'price');
+ $('sts').innerHTML=matchStations().map(s=>`<button class="stbtn" type="button" data-go="${esc(s.n)}">${dots(s)}${esc(s.n)}站<span style="color:var(--soft)">${counts[s.n]||0}</span></button>`).join('');
+ $('qx').hidden=!state.q;
+ const sel=state.sel&&S[state.sel];
+ $('sel').hidden=!sel;
+ if(sel){$('selName').textContent=sel.n+'站';$('selInfo').textContent=sel.lines.map(l=>l.name).join('・')+`・${counts[sel.n]||0} 家`}
+ const p=state.pick&&BYK[state.pick];
+ $('pick').hidden=!p;
+ if(p)$('pick').innerHTML=`<div class="ph"><b>今天吃這家</b><div class="pbtns"><button class="again" type="button" id="again">再抽一次</button><button type="button" id="pickX">關閉</button></div></div>${shopHTML(p)}`;
+ const shown=sel?all.filter(s=>s.st===sel.n):all;
+ const order=ST.map(s=>s.n);
+ const groups={};shown.forEach(s=>(groups[s.st]=groups[s.st]||[]).push(s));
+ const keys=Object.keys(groups).sort((a,b)=>(groups[b].length-groups[a].length)||order.indexOf(a)-order.indexOf(b));
+ $('list').innerHTML=(keys.length?keys.map(k=>`<section class="grp"><button class="gh" type="button" data-go="${esc(k)}">${dots(S[k])}${esc(k)}站<em>${groups[k].length} 家</em></button>${groups[k].sort((a,b)=>(a.m??0)-(b.m??0)).map(shopHTML).join('')}</section>`).join('')
+  :`<p class="empty">${sel?'這一站目前沒有符合條件的店家。':'找不到符合的店家，換個關鍵字或篩選試試。'}</p>`)
+  +`<p class="note">店家來自「跟拉拉熊一起吃」的去過與想去清單（雙北部分，依座標對到最近的捷運站），另加編輯精選。「Google 4.0+」與「3+ 人推薦」是從美食部落格與媒體文章整理的各站資料（部分外圍站文章較少，資料也較少），評分是文章撰寫當時的數字，不是即時的 Google 評分；「3 位以上作者推薦」代表找到至少三個不同作者的介紹文章；外圍站文章較少，只要有推薦文就收錄，並標出找到幾位作者。「我去過」的紀錄存在這支手機（這個瀏覽器）裡，換手機前請先按「匯出備份」。價位是依店型、菜色估計的每人平均消費，沒有逐家查證，僅供參考。營業時間可能變動，出發前請用 Google 地圖確認。</p><div class="tools"><button type="button" id="bkOut">匯出備份</button><label>匯入備份<input type="file" id="bkIn" accept="application/json,.json"></label></div>`;
+ $('sum').textContent=`${all.length} 家店・${Object.keys(counts).length} 個車站・我去過 ${cnt(SHOPS,isMe)} 家`;
+ store.set('mrtfood-f',{cat:state.cat,src:state.src,mine:state.mine,price:state.price});
+}
+
+/* ---------- pan & zoom ---------- */
+const view={k:1,x:0,y:0};
+const apply=()=>vp.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function zoomAt(px,py,f){const k=clamp(view.k*f,.3,4);view.x=px-(px-view.x)*k/view.k;view.y=py-(py-view.y)*k/view.k;view.k=k;apply()}
+function fit(){const w=map.clientWidth,h=map.clientHeight;const b={x0:-8*U,x1:14*U,y0:-11*U,y1:10*U};
+ view.k=clamp(Math.min(w/(b.x1-b.x0),h/(b.y1-b.y0))*0.95,.3,4);view.x=w/2-(b.x0+b.x1)/2*view.k;view.y=h/2-(b.y0+b.y1)/2*view.k;apply()}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let anim=0;
+function flyTo(n,k){const s=S[n];if(!s)return;const w=map.clientWidth,h=map.clientHeight,tk=Math.max(view.k,k||1.3);
+ const to={k:tk,x:w/2-s.x*tk,y:h/2-s.y*tk},from={...view};cancelAnimationFrame(anim);
+ if(reduce){Object.assign(view,to);apply();return}
+ const t0=performance.now();const step=t=>{const p=Math.min(1,(t-t0)/450),e=1-(1-p)**3;
+  view.k=from.k+(to.k-from.k)*e;view.x=from.x+(to.x-from.x)*e;view.y=from.y+(to.y-from.y)*e;apply();if(p<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
+
+const pts=new Map();let moved=0,downSt=null,pinch=null;
+const rel=e=>{const r=map.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);pts.set(e.pointerId,rel(e));cancelAnimationFrame(anim);
+ if(pts.size===1){moved=0;downSt=e.target.closest('[data-st]')?.dataset.st||null}else{downSt=null;pinch=null}});
+svg.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p=rel(e),o=pts.get(e.pointerId);pts.set(e.pointerId,p);
+ if(pts.size===1){view.x+=p[0]-o[0];view.y+=p[1]-o[1];moved+=Math.abs(p[0]-o[0])+Math.abs(p[1]-o[1]);apply()}
+ else if(pts.size===2){const[a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  if(pinch){zoomAt(m[0],m[1],d/pinch.d);view.x+=m[0]-pinch.m[0];view.y+=m[1]-pinch.m[1];apply()}pinch={d,m};moved=99}});
+svg.addEventListener('pointerup',e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);pinch=null;if(pts.size===0&&moved<6&&downSt)select(downSt,false)});
+svg.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch=null});
+map.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=rel(e);zoomAt(x,y,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)))},{passive:false});
+map.addEventListener('keydown',e=>{const d=60,k={ArrowLeft:[d,0],ArrowRight:[-d,0],ArrowUp:[0,d],ArrowDown:[0,-d]}[e.key];
+ if(k){e.preventDefault();view.x+=k[0];view.y+=k[1];apply()}else if(e.key==='+'||e.key==='='){zoomAt(map.clientWidth/2,map.clientHeight/2,1.25)}else if(e.key==='-'){zoomAt(map.clientWidth/2,map.clientHeight/2,.8)}});
+$('zin').onclick=()=>zoomAt(map.clientWidth/2,map.clientHeight/2,1.3);
+$('zout').onclick=()=>zoomAt(map.clientWidth/2,map.clientHeight/2,1/1.3);
+$('zfit').onclick=fit;
+
+/* ---------- visited records ---------- */
+let dbOn=false,col=null;
+function setMine(k,on){
+ on?mine.add(k):mine.delete(k);store.set('mrtfood-visited',[...mine]);
+ if(col){const d=col.doc(k);(on?d.set({at:Date.now()}):d.delete()).catch(e=>console.warn('save failed',e))}
+ render();
+}
+
+/* ---------- interactions ---------- */
+const side=$('side');
+function scrollPanel(el){if(matchMedia('(max-width:820px)').matches)el.scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'});else side.scrollTo({top:el.offsetTop-8,behavior:reduce?'auto':'smooth'})}
+function select(n,fly=true){state.sel=state.sel===n&&!fly?null:n;render();if(state.sel){if(fly)flyTo(n);scrollPanel($('sel'))}}
+function randomPick(){
+ let pool=filtered();if(state.sel){const at=pool.filter(s=>s.st===state.sel);if(at.length)pool=at}
+ if(!pool.length)pool=SHOPS;
+ const fresh=pool.filter(s=>!isMe(s)&&s.k!==state.pick);if(fresh.length)pool=fresh;
+ const s=pool[Math.floor(Math.random()*pool.length)];
+ state.pick=s.k;render();flyTo(s.st,1.6);scrollPanel($('pick'));
+}
+$('rand').onclick=randomPick;
+$('q').addEventListener('input',e=>{state.q=e.target.value;state.sel=null;render();const m=matchStations();if(m.length===1)flyTo(m[0].n)});
+$('qx').onclick=()=>{state.q='';$('q').value='';render();$('q').focus()};
+document.addEventListener('click',e=>{
+ const t=e.target;
+ const b=t.closest('[data-been]');if(b){setMine(b.dataset.been,!mine.has(b.dataset.been));return}
+ const g=t.closest('[data-go]');if(g){select(g.dataset.go);return}
+ for(const key of['cat','src','mine','price']){const c=t.closest(`[data-${key}]`);if(c){state[key]=c.dataset[key];render();return}}
+ if(t.id==='again')randomPick();
+ if(t.id==='pickX'){state.pick=null;render()}
+});
+$('selX').onclick=()=>{state.sel=null;render()};
+
+/* ---------- backup ---------- */
+document.addEventListener('click',e=>{if(e.target.id!=='bkOut')return;
+ const d=new Date(),day=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ const blob=new Blob([JSON.stringify({app:'mrt-food',saved:day,visited:[...mine]},null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='捷運美食-我去過-'+day+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+document.addEventListener('change',async e=>{if(e.target.id!=='bkIn'||!e.target.files[0])return;
+ try{const j=JSON.parse(await e.target.files[0].text());const v=Array.isArray(j)?j:j.visited;if(!Array.isArray(v))throw 0;
+  const before=mine.size;v.forEach(k=>typeof k==='string'&&mine.add(k));store.set('mrtfood-visited',[...mine]);render();
+  $('sum').textContent='已匯入，新增 '+(mine.size-before)+' 筆去過紀錄';}catch(err){$('sum').textContent='匯入失敗：檔案格式不對'}});
+
+/* ---------- install ---------- */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let deferred=null;
+const hideInst=()=>{$('inst').hidden=true;store.set('mrtfood-inst',Date.now())};
+const dismissed=Date.now()-(store.get('mrtfood-inst',0))<7*864e5;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;if(!standalone&&!dismissed)$('inst').hidden=false});
+if(ios&&!standalone&&!dismissed){$('inst').hidden=false;$('instTxt').textContent='安裝：點 Safari 下方的分享按鈕，再選「加入主畫面」';$('instGo').hidden=true}
+$('instGo').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;hideInst()};
+$('instX').onclick=hideInst;
+addEventListener('appinstalled',hideInst);
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw',e)));
+
+$('q').value=state.q;
+let fitted=false;const ro=new ResizeObserver(()=>{if(!fitted&&map.clientWidth){fitted=true;fit();if(state.sel)flyTo(state.sel)}});ro.observe(map);
+
+fetch('shops.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(rows=>{
+ rows.forEach(s=>{if(!S[s.st])console.warn('no station',s.st)});
+ SHOPS=[...rows.filter(s=>S[s.st]),...curated(rows)];
+ BYK=Object.fromEntries(SHOPS.map(s=>[s.k,s]));
+ render();
+}).catch(e=>{$('list').innerHTML='<p class="empty">店家資料載入失敗，請重新整理頁面。</p>';$('sum').textContent='資料載入失敗';console.error(e)});
+}
+</script>
+</body>
+</html>
